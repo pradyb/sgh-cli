@@ -3,6 +3,8 @@
 Bulk GitHub operations across an entire organization. Create a release branch in 200 repositories, review every open PR your team filed this week, or find which repos still have branch protection disabled — with one command instead of a shell loop.
 
 [![CI](https://github.com/pradyb/sgh-cli/actions/workflows/ci.yml/badge.svg)](https://github.com/pradyb/sgh-cli/actions/workflows/ci.yml)
+[![codecov](https://codecov.io/gh/pradyb/sgh-cli/branch/develop/graph/badge.svg)](https://app.codecov.io/gh/pradyb/sgh-cli)
+[![Go Reference](https://pkg.go.dev/badge/github.com/pradyb/sgh-cli.svg)](https://pkg.go.dev/github.com/pradyb/sgh-cli)
 [![Go Version](https://img.shields.io/badge/Go-1.26.1+-blue.svg)](https://golang.org)
 [![License](https://img.shields.io/badge/License-MIT-green.svg)](LICENSE)
 
