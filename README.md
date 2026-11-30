@@ -8,6 +8,8 @@ Bulk GitHub operations across an entire organization. Create a release branch in
 
 > **Disclaimer:** This project is an independent, community-built tool and is not affiliated with, endorsed by, or sponsored by GitHub, Inc. "GitHub" is a trademark of GitHub, Inc.
 
+![sgh listing failed workflow runs and tags across every repository, then previewing a bulk branch creation with --dry-run](docs/demo.gif)
+
 ## Why this exists
 
 GitHub's own `gh` is excellent and repository-scoped by design. `sgh` is the other axis: every command takes an organization and fans out across its repositories concurrently, with regex include/exclude filtering, a shared worker pool, rate-limit handling, and `--dry-run` on anything destructive.
