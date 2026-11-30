@@ -7,10 +7,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.7.0] - 2026-11-30
+
+### Added
+- **`--ref` accepts a tag or commit SHA, not only a branch**: `branch create --ref`, `tag create --head` and `post-release --ref` resolve the ref through the commits API, so a hotfix branch can be created from the release tag that shipped, e.g. `sgh post-release --org my-org --ref v1.0.0 --branch hotfix/1.0.1` (#81)
+
 ### Fixed
 - **`--json` / `--compact` output is no longer polluted by the progress bar and summary banner**: commands that run across repositories (`workflow list`, `pr list`, `branch list`, `tag list`, ...) printed the progress bar and the "N succeeded" banner to stdout even with `--json` or `--compact`, so the output couldn't be piped to `jq` or parsed. They are now suppressed in those modes (the "selected repositories" line too), in one place for every command (#77)
 - **`post-release` hotfix branch and tag always point at the same commit**: `--ref` was looked up separately for the branch and for the tag, so a push in between could split them. It is now resolved once per repository. When the branch is created but the tag fails, the error now says the branch exists, instead of hiding it (#81)
-- **`--ref` accepts a tag or commit SHA, not only a branch**: `branch create --ref`, `tag create --head` and `post-release --ref` resolve the ref through the commits API, so a hotfix branch can be created from the release tag that shipped, e.g. `sgh post-release --org my-org --ref v1.0.0 --branch hotfix/1.0.1` (#81)
 - **Post-release docs**: the examples used `--base`/`--head`/`--create-tag` flags that no longer exist (#81)
 
 ### Deprecated
@@ -148,7 +152,8 @@ First public release.
 - **NO_COLOR support**: Respects the `NO_COLOR` environment variable
 - **Global org/worker env vars**: `SGH_ORG` and `SGH_WORKERS` to avoid repeating flags
 
-[Unreleased]: https://github.com/pradyb/sgh-cli/compare/v1.6.0...HEAD
+[Unreleased]: https://github.com/pradyb/sgh-cli/compare/v1.7.0...HEAD
+[1.7.0]: https://github.com/pradyb/sgh-cli/compare/v1.6.0...v1.7.0
 [1.6.0]: https://github.com/pradyb/sgh-cli/compare/v1.5.0...v1.6.0
 [1.5.0]: https://github.com/pradyb/sgh-cli/compare/v1.4.0...v1.5.0
 [1.4.0]: https://github.com/pradyb/sgh-cli/compare/v1.3.2...v1.4.0
