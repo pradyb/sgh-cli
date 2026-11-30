@@ -126,7 +126,7 @@ func CreateCommand(ctx *context.Context) *cobra.Command {
 				ui.PrintDryRunBanner()
 				repos, _ := processor.ResolveRepositoryNames(ctx, orgName, repoNames, excludeRepoNames)
 				ui.PrintDryRunActions("Create Tag", orgName, repos, map[string]string{
-					"Tag": tagName, "From Branch": refBranchName, "Message": message,
+					"Tag": tagName, "From Ref": refBranchName, "Message": message,
 				})
 				return
 			}
