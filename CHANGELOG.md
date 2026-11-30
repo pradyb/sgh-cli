@@ -13,6 +13,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **`--ref` accepts a tag or commit SHA, not only a branch**: `branch create --ref`, `tag create --head` and `post-release --ref` resolve the ref through the commits API, so a hotfix branch can be created from the release tag that shipped, e.g. `sgh post-release --org my-org --ref v1.0.0 --branch hotfix/1.0.1` (#81)
 - **Post-release docs**: the examples used `--base`/`--head`/`--create-tag` flags that no longer exist (#81)
 
+### Deprecated
+- **`branch create --commit`**: use `--ref <sha>` instead; `--ref` now accepts a commit SHA and, unlike `--commit`, works across several repositories. `--commit` still works (it is treated as `--ref`) but prints a deprecation warning and is hidden from `--help` (#81)
+
 ## [1.6.0] - 2026-10-30
 
 ### Added

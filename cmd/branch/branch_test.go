@@ -235,8 +235,12 @@ func TestCreateCommand_FromRef_Success(t *testing.T) {
 	})
 }
 
-func TestCreateCommand_FromCommit_Success(t *testing.T) {
-	ctx, _ := newMockedContext(t)
+func TestCreateCommand_DeprecatedCommitFlag_ActsAsRef(t *testing.T) {
+	ctx, mockServer := newMockedContext(t)
+	mockServer.SetResponse("/repos/acme/repo1/commits/abc123", testutils.MockResponse{
+		StatusCode: http.StatusOK,
+		Body:       map[string]interface{}{"sha": "abc123"},
+	})
 
 	captureStdout(t, func() {
 		err := execCmd(CreateCommand(ctx), "create", "--org", "acme", "-r", "repo1",
@@ -245,18 +249,14 @@ func TestCreateCommand_FromCommit_Success(t *testing.T) {
 			t.Fatalf("unexpected error: %v", err)
 		}
 	})
-}
-
-func TestCreateCommand_CommitWithMultipleRepos_Error(t *testing.T) {
-	ctx, mockServer := newMockedContext(t)
-
-	err := execCmd(CreateCommand(ctx), "create", "--org", "acme", "-r", "repo1", "-r", "repo2",
-		"--new", "feature-x", "--commit", "abc123")
-	if err == nil {
-		t.Fatal("expected an error when --commit is combined with more than one repository")
+	resolved := false
+	for _, r := range mockServer.GetRequests() {
+		if r.Method == http.MethodGet && strings.HasSuffix(r.Path, "/repos/acme/repo1/commits/abc123") {
+			resolved = true
+		}
 	}
-	if len(mockServer.GetRequests()) != 0 {
-		t.Errorf("expected no network requests, got %d", len(mockServer.GetRequests()))
+	if !resolved {
+		t.Error("expected --commit to be resolved like --ref")
 	}
 }
 
