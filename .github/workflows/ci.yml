@@ -44,6 +44,14 @@ jobs:
       - name: Run tests and enforce coverage floor
         run: ./scripts/check-coverage.sh
 
+      # Publishes the same profile the floor check just measured. Fork PRs get
+      # no secret, so a failed upload must not fail the build.
+      - name: Upload coverage to Codecov
+        uses: codecov/codecov-action@303a32d7a59b442fa8d48b6a1cc6825c09c847a5 # v7.1.1
+        with:
+          files: coverage.out
+          token: ${{ secrets.CODECOV_TOKEN }}
+
       - name: Run go vet
         run: go vet ./...
 
