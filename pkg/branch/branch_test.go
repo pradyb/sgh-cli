@@ -104,9 +104,9 @@ func TestCreateNewBranchFromCommit_Error(t *testing.T) {
 func TestCreateNewBranches_Success(t *testing.T) {
 	mockServer := testutils.NewMockGitHubServer()
 	defer mockServer.Close()
-	mockServer.SetResponse("/repos/testorg/repo1/git/ref/heads/main", testutils.MockResponse{
+	mockServer.SetResponse("/repos/testorg/repo1/commits/main", testutils.MockResponse{
 		StatusCode: http.StatusOK,
-		Body:       map[string]interface{}{"object": map[string]interface{}{"sha": "base-sha-1"}},
+		Body:       map[string]interface{}{"sha": "base-sha-1"},
 	})
 
 	ctx := servicetest.NewMockContext(t, mockServer)
@@ -137,7 +137,7 @@ func TestCreateNewBranches_Success(t *testing.T) {
 func TestCreateNewBranches_Error(t *testing.T) {
 	mockServer := testutils.NewMockGitHubServer()
 	defer mockServer.Close()
-	mockServer.SetResponse("/repos/testorg/repo1/git/ref/heads/main", testutils.MockResponse{
+	mockServer.SetResponse("/repos/testorg/repo1/commits/main", testutils.MockResponse{
 		StatusCode: http.StatusNotFound,
 		Body:       map[string]interface{}{"message": "not found"},
 	})

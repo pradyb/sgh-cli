@@ -9,6 +9,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 - **`--json` / `--compact` output is no longer polluted by the progress bar and summary banner**: commands that run across repositories (`workflow list`, `pr list`, `branch list`, `tag list`, ...) printed the progress bar and the "N succeeded" banner to stdout even with `--json` or `--compact`, so the output couldn't be piped to `jq` or parsed. They are now suppressed in those modes (the "selected repositories" line too), in one place for every command (#77)
+- **`post-release` hotfix branch and tag always point at the same commit**: `--ref` was looked up separately for the branch and for the tag, so a push in between could split them. It is now resolved once per repository. When the branch is created but the tag fails, the error now says the branch exists, instead of hiding it (#81)
+- **`--ref` accepts a tag or commit SHA, not only a branch**: `branch create --ref`, `tag create --head` and `post-release --ref` resolve the ref through the commits API, so a hotfix branch can be created from the release tag that shipped, e.g. `sgh post-release --org my-org --ref v1.0.0 --branch hotfix/1.0.1` (#81)
+- **Post-release docs**: the examples used `--base`/`--head`/`--create-tag` flags that no longer exist (#81)
 
 ## [1.6.0] - 2026-10-30
 
@@ -123,7 +126,7 @@ First public release.
 - **Pull Request Automation**: Create, list, update, and merge PRs in bulk
 - **GitHub Actions / Workflow Runs**: List, view, rerun, and cancel workflow runs with live monitoring
 - **Protected Branch Management**: Configure and update branch protection rules
-- **Post-Release Workflows**: Automate post-release merging and tagging
+- **Post-Release Workflows**: Create a hotfix branch and/or release tag across repositories
 - **Team Management**: List teams and members across your organisation
 - **Repository Cloning**: Clone multiple repositories concurrently
 - **Commit Tracking**: Track and compare commits across repositories

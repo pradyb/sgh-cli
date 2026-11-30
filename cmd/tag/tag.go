@@ -91,9 +91,9 @@ func CreateCommand(ctx *context.Context) *cobra.Command {
 
 	createCmd := &cobra.Command{
 		Use:   "create",
-		Short: "Create a new tag from a existing branch",
+		Short: "Create a new tag from an existing branch, tag or commit",
 		Long: heredoc.Doc(`
-			Create a new tag from a existing branch for given repos or all the selected reps in the given org/owner
+			Create a new tag from an existing branch, tag or commit SHA for given repos or all the selected reps in the given org/owner
 
 			With --watch, follow the run(s) each new tag triggers (typically a release workflow), one
 			repository at a time, like 'workflow view --watch' (--watch --json streams NDJSON). The
@@ -172,7 +172,7 @@ func CreateCommand(ctx *context.Context) *cobra.Command {
 	createCmd.Flags().IntVar(&watchInterval, "interval", 10, "polling interval in seconds when using --watch (minimum 5)")
 	createCmd.Flags().DurationVar(&watchTimeout, "timeout", 0, "give up on each watched run after this long when using --watch, e.g. 30m (0 = no timeout)")
 	createCmd.Flags().StringVarP(&tagName, "tag", "t", "", "The new `tag` which you want to be created")
-	createCmd.Flags().StringVarP(&refBranchName, "head", "H", "", "The `branch` from which you want to use as reference")
+	createCmd.Flags().StringVarP(&refBranchName, "head", "H", "", "The `ref` (branch, tag or commit SHA) to tag")
 	createCmd.Flags().StringArrayVarP(&repoNames, "repository", "r", []string{}, "The `repository` names for which you want to create the tag. If not provided, it will create for all the repositories in the organization")
 	createCmd.Flags().StringArrayVarP(&excludeRepoNames, utils.EXCLUDE_REPOSITORY_FLAG, "e", []string{}, "The `repository` names which you want to exclude from creating the tag")
 	createCmd.Flags().StringVarP(&message, "message", "m", "", "The `message` for the tagging")

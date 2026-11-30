@@ -95,8 +95,8 @@ func CreateCommand(ctx *context.Context) *cobra.Command {
 
 	createCmd := &cobra.Command{
 		Use:     "create",
-		Short:   "Create a new branch from a existing branch",
-		Long:    `Create a new branch from a existing branch for given repos or all the selected reps in the given org/owner`,
+		Short:   "Create a new branch from an existing branch, tag or commit",
+		Long:    `Create a new branch from an existing branch, tag or commit SHA for given repos or all the selected reps in the given org/owner`,
 		Aliases: []string{"add"},
 		Example: heredoc.Doc(`
 			$ sgh branch create --org sample-org --new Release-1.1 --ref Release-1.0
@@ -154,7 +154,7 @@ func CreateCommand(ctx *context.Context) *cobra.Command {
 	}
 
 	createCmd.Flags().StringVarP(&branchName, "new", "n", "", "The new `branch` which you want to be created")
-	createCmd.Flags().StringVarP(&refBranchName, "ref", "f", "", "The `branch` from which you want to use as reference")
+	createCmd.Flags().StringVarP(&refBranchName, "ref", "f", "", "The `ref` (branch, tag or commit SHA) to create the branch from")
 	createCmd.Flags().StringVarP(&commitSHA, "commit", "c", "", "The `commit sha` from which you want to use as reference")
 	createCmd.Flags().StringArrayVarP(&repoNames, "repository", "r", []string{}, "The `repository` names for which you want to create the branch. If not provided, it will create for all the repositories in the organization")
 	createCmd.Flags().StringArrayVarP(&excludeRepoNames, utils.EXCLUDE_REPOSITORY_FLAG, "e", []string{}, "The `repository` names to exclude from branch creation")

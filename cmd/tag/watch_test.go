@@ -30,8 +30,8 @@ func tagServer(t *testing.T, runs ...map[string]interface{}) *testutils.MockGitH
 	t.Helper()
 	m := testutils.NewMockGitHubServer()
 	t.Cleanup(m.Close)
-	m.SetResponse("/repos/acme/repo1/git/ref/heads/main", testutils.MockResponse{
-		StatusCode: http.StatusOK, Body: map[string]interface{}{"object": map[string]interface{}{"sha": "base-sha-1"}},
+	m.SetResponse("/repos/acme/repo1/commits/main", testutils.MockResponse{
+		StatusCode: http.StatusOK, Body: map[string]interface{}{"sha": "base-sha-1"},
 	})
 	m.SetResponse("/repos/acme/repo1/git/tags", testutils.MockResponse{StatusCode: http.StatusCreated, Body: map[string]interface{}{"sha": "tag-object-sha"}})
 	m.SetResponse("/repos/acme/repo1/git/refs", testutils.MockResponse{
@@ -129,7 +129,7 @@ func TestCreateCommand_Watch_OnlyTheBranchPushRunExistsSoNothingIsFollowed(t *te
 func TestCreateCommand_Watch_FailedTagIsReportedAndNotWatched(t *testing.T) {
 	withNoLookupWait(t)
 	m := tagServer(t)
-	m.SetResponse("/repos/acme/repo1/git/ref/heads/main", testutils.MockResponse{StatusCode: http.StatusNotFound, Body: map[string]interface{}{"message": "Not Found"}})
+	m.SetResponse("/repos/acme/repo1/commits/main", testutils.MockResponse{StatusCode: http.StatusNotFound, Body: map[string]interface{}{"message": "Not Found"}})
 	ctx := withServer(t, m)
 	ctx.JSON = true
 
