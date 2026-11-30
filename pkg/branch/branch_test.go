@@ -45,68 +45,12 @@ func TestBuildBranchSearchQuery(t *testing.T) {
 	}
 }
 
-func TestCreateNewBranchFromCommit_Success(t *testing.T) {
-	mockServer := testutils.NewMockGitHubServer()
-	defer mockServer.Close()
-
-	ctx := servicetest.NewMockContext(t, mockServer)
-
-	responses := CreateNewBranchFromCommit(ctx, BranchCreateFromCommitRequest{
-		OrgName:       "testorg",
-		RepoName:      "repo1",
-		NewBranchName: "feature-x",
-		CommitSHA:     "abc123",
-	})
-
-	if len(responses) != 1 {
-		t.Fatalf("len(responses) = %d, want 1", len(responses))
-	}
-	got := responses[0]
-	if got.ErrorMessage != "" {
-		t.Fatalf("unexpected error: %s", got.ErrorMessage)
-	}
-	if got.RepositoryName != "repo1" || got.Ref != "feature-x" {
-		t.Errorf("response = %+v, want repo1/feature-x", got)
-	}
-	if got.SuccessMessage != "1234567890abcdef1234567890abcdef12345678" {
-		t.Errorf("SuccessMessage = %q, want the mocked commit SHA", got.SuccessMessage)
-	}
-	if !got.IsSuccess() {
-		t.Error("expected IsSuccess() to be true")
-	}
-}
-
-func TestCreateNewBranchFromCommit_Error(t *testing.T) {
-	mockServer := testutils.NewMockGitHubServer()
-	defer mockServer.Close()
-	mockServer.SetResponse("/repos/testorg/repo1/git/refs", testutils.MockResponse{
-		StatusCode: http.StatusUnprocessableEntity,
-		Body:       map[string]interface{}{"message": "Reference already exists"},
-	})
-
-	ctx := servicetest.NewMockContext(t, mockServer)
-
-	responses := CreateNewBranchFromCommit(ctx, BranchCreateFromCommitRequest{
-		OrgName:       "testorg",
-		RepoName:      "repo1",
-		NewBranchName: "feature-x",
-		CommitSHA:     "abc123",
-	})
-
-	if len(responses) != 1 {
-		t.Fatalf("len(responses) = %d, want 1", len(responses))
-	}
-	if responses[0].ErrorMessage == "" {
-		t.Fatal("expected ErrorMessage to be set")
-	}
-}
-
 func TestCreateNewBranches_Success(t *testing.T) {
 	mockServer := testutils.NewMockGitHubServer()
 	defer mockServer.Close()
-	mockServer.SetResponse("/repos/testorg/repo1/git/ref/heads/main", testutils.MockResponse{
+	mockServer.SetResponse("/repos/testorg/repo1/commits/main", testutils.MockResponse{
 		StatusCode: http.StatusOK,
-		Body:       map[string]interface{}{"object": map[string]interface{}{"sha": "base-sha-1"}},
+		Body:       map[string]interface{}{"sha": "base-sha-1"},
 	})
 
 	ctx := servicetest.NewMockContext(t, mockServer)
@@ -137,7 +81,7 @@ func TestCreateNewBranches_Success(t *testing.T) {
 func TestCreateNewBranches_Error(t *testing.T) {
 	mockServer := testutils.NewMockGitHubServer()
 	defer mockServer.Close()
-	mockServer.SetResponse("/repos/testorg/repo1/git/ref/heads/main", testutils.MockResponse{
+	mockServer.SetResponse("/repos/testorg/repo1/commits/main", testutils.MockResponse{
 		StatusCode: http.StatusNotFound,
 		Body:       map[string]interface{}{"message": "not found"},
 	})

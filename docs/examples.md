@@ -125,16 +125,15 @@ sgh protected-branch update --org my-org --branch main -r my-app \
 ## Post-release
 
 ```bash
-# Merge back and tag in one pass
-sgh post-release --org my-org --base main --head Release-1.0 \
-  --create-tag --title "Release 1.0"
+# Hotfix branch and release tag from the release branch (both on the same commit)
+sgh post-release --org my-org --ref Release-1.0 \
+  --branch hotfix/1.0.1 --tag v1.0.0 --message "Release 1.0.0"
 
-# Selected repositories only
-sgh post-release --org my-org --base develop --head feature-complete \
-  -r service1 -r service2
+# Tag only; --ref can be a branch, a tag or a commit SHA
+sgh post-release --org my-org --ref main --tag v2.0.0 -r service1 -r service2
 
-# Everything except these
-sgh post-release --org my-org --base main --head Release-1.0 \
+# Hotfix branch later, from the tag that shipped, everything except these
+sgh post-release --org my-org --ref v1.0.0 --branch hotfix/1.0.1 \
   -e legacy-app -e deprecated-service
 ```
 

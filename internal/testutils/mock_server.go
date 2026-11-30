@@ -493,6 +493,12 @@ func (m *MockGitHubServer) handleRepositories(w http.ResponseWriter, r *http.Req
 		return
 	}
 
+	// Handle resolving a ref to a commit (CreateNewBranch / CreateNewTag)
+	if r.Method == "GET" && path == "/repos/testorg/test-repo/commits/main" {
+		m.writeJSONResponse(w, http.StatusOK, map[string]interface{}{"sha": "abc123"})
+		return
+	}
+
 	// Handle branch creation
 	if r.Method == "POST" && strings.Contains(path, "/git/refs") {
 		response := map[string]interface{}{

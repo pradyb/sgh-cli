@@ -294,9 +294,9 @@ func TestListBranches_Pagination(t *testing.T) {
 func TestCreateNewTag(t *testing.T) {
 	t.Run("success", func(t *testing.T) {
 		mockServer, ctx := newTestCtx(t)
-		mockServer.SetResponse("/repos/testorg/test-repo/git/ref/heads/main", testutils.MockResponse{
+		mockServer.SetResponse("/repos/testorg/test-repo/commits/main", testutils.MockResponse{
 			StatusCode: http.StatusOK,
-			Body:       map[string]interface{}{"object": map[string]interface{}{"sha": "base-sha"}},
+			Body:       map[string]interface{}{"sha": "base-sha"},
 		})
 		mockServer.SetResponse("/repos/testorg/test-repo/git/tags", testutils.MockResponse{
 			StatusCode: http.StatusCreated,
@@ -326,7 +326,7 @@ func TestCreateNewTag(t *testing.T) {
 
 	t.Run("error fetching ref sha", func(t *testing.T) {
 		mockServer, ctx := newTestCtx(t)
-		mockServer.SetResponse("/repos/testorg/test-repo/git/ref/heads/main", testutils.MockResponse{
+		mockServer.SetResponse("/repos/testorg/test-repo/commits/main", testutils.MockResponse{
 			StatusCode: http.StatusNotFound,
 			Body:       map[string]interface{}{"message": "Not Found"},
 		})
@@ -338,9 +338,9 @@ func TestCreateNewTag(t *testing.T) {
 
 	t.Run("error creating tag object", func(t *testing.T) {
 		mockServer, ctx := newTestCtx(t)
-		mockServer.SetResponse("/repos/testorg/test-repo/git/ref/heads/main", testutils.MockResponse{
+		mockServer.SetResponse("/repos/testorg/test-repo/commits/main", testutils.MockResponse{
 			StatusCode: http.StatusOK,
-			Body:       map[string]interface{}{"object": map[string]interface{}{"sha": "base-sha"}},
+			Body:       map[string]interface{}{"sha": "base-sha"},
 		})
 		mockServer.SetResponse("/repos/testorg/test-repo/git/tags", testutils.MockResponse{
 			StatusCode: http.StatusForbidden,

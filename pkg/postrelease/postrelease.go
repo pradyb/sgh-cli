@@ -20,7 +20,7 @@ type PostReleaseRequest struct {
 	OrgName      string
 	RepoNames    []string
 	ExcludeRepos []string
-	// Ref is the source branch to create the hotfix branch and/or tag from.
+	// Ref is the branch, tag or commit SHA to create the hotfix branch and/or tag from.
 	Ref        string
 	BranchName string // optional: hotfix branch to create
 	TagName    string // optional: release tag to create
@@ -37,8 +37,14 @@ func ProcessPostRelease(ctx *context.Context, request PostReleaseRequest) []mode
 		func(ctx *context.Context, orgName, repoName string) (model.PostReleaseResponse, error) {
 			result := model.PostReleaseResponse{RepositoryName: repoName}
 
+			// Resolve once so the branch and the tag land on the same commit even if --ref moves.
+			sha, err := service.ResolveCommitSHA(ctx, orgName, repoName, request.Ref)
+			if err != nil {
+				return result, fmt.Errorf("failed to resolve ref %q: %w", request.Ref, err)
+			}
+
 			if request.BranchName != "" {
-				branchResp, err := service.CreateNewBranch(ctx, orgName, repoName, request.BranchName, request.Ref)
+				branchResp, err := service.CreateNewBranchFromCommit(ctx, orgName, repoName, request.BranchName, sha)
 				if err != nil {
 					return result, fmt.Errorf("failed to create branch %q: %w", request.BranchName, err)
 				}
@@ -51,8 +57,11 @@ func ProcessPostRelease(ctx *context.Context, request PostReleaseRequest) []mode
 				if msg == "" {
 					msg = request.TagName
 				}
-				tagResp, err := service.CreateNewTag(ctx, orgName, repoName, request.TagName, request.Ref, msg)
+				tagResp, err := service.CreateNewTagFromCommit(ctx, orgName, repoName, request.TagName, sha, msg)
 				if err != nil {
+					if result.BranchName != "" {
+						return result, fmt.Errorf("branch %q created, but failed to create tag %q: %w", result.BranchName, request.TagName, err)
+					}
 					return result, fmt.Errorf("failed to create tag %q: %w", request.TagName, err)
 				}
 				result.TagName = request.TagName

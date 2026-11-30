@@ -67,9 +67,9 @@ func newMockedContext(t *testing.T) (*context.Context, *testutils.MockGitHubServ
 
 func TestPostReleaseCommand_BranchAndTag_Success(t *testing.T) {
 	ctx, mockServer := newMockedContext(t)
-	mockServer.SetResponse("/repos/testorg/repo1/git/ref/heads/main", testutils.MockResponse{
+	mockServer.SetResponse("/repos/testorg/repo1/commits/main", testutils.MockResponse{
 		StatusCode: http.StatusOK,
-		Body:       map[string]interface{}{"object": map[string]interface{}{"sha": "refsha123", "type": "commit"}},
+		Body:       map[string]interface{}{"sha": "refsha123"},
 	})
 	mockServer.SetResponse("/repos/testorg/repo1/git/tags", testutils.MockResponse{
 		StatusCode: http.StatusCreated,
@@ -98,9 +98,9 @@ func TestPostReleaseCommand_BranchAndTag_Success(t *testing.T) {
 
 func TestPostReleaseCommand_BranchOnly_Success(t *testing.T) {
 	ctx, mockServer := newMockedContext(t)
-	mockServer.SetResponse("/repos/testorg/repo1/git/ref/heads/main", testutils.MockResponse{
+	mockServer.SetResponse("/repos/testorg/repo1/commits/main", testutils.MockResponse{
 		StatusCode: http.StatusOK,
-		Body:       map[string]interface{}{"object": map[string]interface{}{"sha": "refsha123", "type": "commit"}},
+		Body:       map[string]interface{}{"sha": "refsha123"},
 	})
 
 	root := newTestRoot()
@@ -121,7 +121,7 @@ func TestPostReleaseCommand_BranchOnly_Success(t *testing.T) {
 
 func TestPostReleaseCommand_Error(t *testing.T) {
 	ctx, mockServer := newMockedContext(t)
-	mockServer.SetResponse("/repos/testorg/repo1/git/ref/heads/main", testutils.MockResponse{
+	mockServer.SetResponse("/repos/testorg/repo1/commits/main", testutils.MockResponse{
 		StatusCode: http.StatusNotFound,
 		Body:       map[string]interface{}{"message": "Not Found"},
 	})

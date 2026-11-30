@@ -219,9 +219,9 @@ func TestListCommand_REST_MultiRepo(t *testing.T) {
 
 func TestCreateCommand_Success(t *testing.T) {
 	ctx, mockServer := newMockedContext(t)
-	mockServer.SetResponse("/repos/acme/repo1/git/ref/heads/main", testutils.MockResponse{
+	mockServer.SetResponse("/repos/acme/repo1/commits/main", testutils.MockResponse{
 		StatusCode: http.StatusOK,
-		Body:       map[string]interface{}{"object": map[string]interface{}{"sha": "base-sha-1"}},
+		Body:       map[string]interface{}{"sha": "base-sha-1"},
 	})
 	mockServer.SetResponse("/repos/acme/repo1/git/tags", testutils.MockResponse{
 		StatusCode: http.StatusCreated,

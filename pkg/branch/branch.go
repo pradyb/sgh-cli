@@ -24,14 +24,6 @@ type BranchListRequest struct {
 	Filter           string
 }
 
-// BranchCreateFromCommitRequest contains parameters for creating a branch from a commit.
-type BranchCreateFromCommitRequest struct {
-	OrgName       string
-	RepoName      string
-	NewBranchName string
-	CommitSHA     string
-}
-
 // BranchCreateRequest contains parameters for creating branches.
 type BranchCreateRequest struct {
 	OrgName          string
@@ -56,19 +48,6 @@ type BranchRenameRequest struct {
 	ExcludeRepoNames []string
 	OldName          string
 	NewName          string
-}
-
-func CreateNewBranchFromCommit(ctx *context.Context, req BranchCreateFromCommitRequest) []model.RefUIResponse {
-	actualRepoNames := ctx.Config.ActualRepositoryNamesUsingFzf(req.OrgName, []string{req.RepoName})
-	if len(actualRepoNames) == 0 {
-		return []model.RefUIResponse{model.CreateNewCommonResponse(req.RepoName, req.NewBranchName, "CREATE_BRANCH_BY_COMMIT_ID", "", fmt.Sprintf("repository not found: %s", req.RepoName))}
-	}
-
-	response, err := service.CreateNewBranchFromCommit(ctx, req.OrgName, actualRepoNames[0], req.NewBranchName, req.CommitSHA)
-	if err != nil {
-		return []model.RefUIResponse{model.CreateNewCommonResponse(actualRepoNames[0], req.NewBranchName, "CREATE_BRANCH_BY_COMMIT_ID", "", fmt.Sprintf("failed to create branch from commit: %v", err))}
-	}
-	return []model.RefUIResponse{model.CreateNewCommonResponse(actualRepoNames[0], req.NewBranchName, "CREATE_BRANCH_BY_COMMIT_ID", response.Object.SHA, "")}
 }
 
 func CreateNewBranches(ctx *context.Context, req BranchCreateRequest) []model.RefUIResponse {

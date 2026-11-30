@@ -70,7 +70,7 @@ func TestGitHubAPIIntegration(t *testing.T) {
 		requests := mockServer.GetRequests()
 		assert.Len(t, requests, 2) // One for getting SHA, one for creating branch
 		assert.Equal(t, "GET", requests[0].Method)
-		assert.Contains(t, requests[0].Path, "/git/ref/heads/main")
+		assert.Contains(t, requests[0].Path, "/commits/main")
 		assert.Equal(t, "POST", requests[1].Method)
 		assert.Contains(t, requests[1].Path, "/git/refs")
 	})

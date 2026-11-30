@@ -8,6 +8,7 @@ import (
 	"io"
 	"net/http"
 	"net/http/httptest"
+	"strings"
 	"testing"
 
 	"github.com/pradyb/sgh-cli/internal/service/servicetest"
@@ -17,9 +18,9 @@ import (
 func TestProcessPostRelease_BranchOnly_Success(t *testing.T) {
 	mockServer := testutils.NewMockGitHubServer()
 	defer mockServer.Close()
-	mockServer.SetResponse("/repos/testorg/repo1/git/ref/heads/main", testutils.MockResponse{
+	mockServer.SetResponse("/repos/testorg/repo1/commits/main", testutils.MockResponse{
 		StatusCode: http.StatusOK,
-		Body:       map[string]interface{}{"object": map[string]interface{}{"sha": "refsha123", "type": "commit"}},
+		Body:       map[string]interface{}{"sha": "refsha123"},
 	})
 	// POST .../git/refs is served by the mock server's built-in default handler.
 
@@ -54,9 +55,9 @@ func TestProcessPostRelease_BranchOnly_Success(t *testing.T) {
 func TestProcessPostRelease_TagOnly_Success(t *testing.T) {
 	mockServer := testutils.NewMockGitHubServer()
 	defer mockServer.Close()
-	mockServer.SetResponse("/repos/testorg/repo1/git/ref/heads/main", testutils.MockResponse{
+	mockServer.SetResponse("/repos/testorg/repo1/commits/main", testutils.MockResponse{
 		StatusCode: http.StatusOK,
-		Body:       map[string]interface{}{"object": map[string]interface{}{"sha": "refsha123", "type": "commit"}},
+		Body:       map[string]interface{}{"sha": "refsha123"},
 	})
 	mockServer.SetResponse("/repos/testorg/repo1/git/tags", testutils.MockResponse{
 		StatusCode: http.StatusCreated,
@@ -98,9 +99,9 @@ func TestProcessPostRelease_TagOnly_Success(t *testing.T) {
 func TestProcessPostRelease_BranchAndTag_Success(t *testing.T) {
 	mockServer := testutils.NewMockGitHubServer()
 	defer mockServer.Close()
-	mockServer.SetResponse("/repos/testorg/repo1/git/ref/heads/main", testutils.MockResponse{
+	mockServer.SetResponse("/repos/testorg/repo1/commits/main", testutils.MockResponse{
 		StatusCode: http.StatusOK,
-		Body:       map[string]interface{}{"object": map[string]interface{}{"sha": "refsha123", "type": "commit"}},
+		Body:       map[string]interface{}{"sha": "refsha123"},
 	})
 	mockServer.SetResponse("/repos/testorg/repo1/git/tags", testutils.MockResponse{
 		StatusCode: http.StatusCreated,
@@ -137,7 +138,7 @@ func TestProcessPostRelease_BranchAndTag_Success(t *testing.T) {
 func TestProcessPostRelease_BranchError(t *testing.T) {
 	mockServer := testutils.NewMockGitHubServer()
 	defer mockServer.Close()
-	mockServer.SetResponse("/repos/testorg/repo1/git/ref/heads/main", testutils.MockResponse{
+	mockServer.SetResponse("/repos/testorg/repo1/commits/main", testutils.MockResponse{
 		StatusCode: http.StatusNotFound,
 		Body:       map[string]interface{}{"message": "Not Found"},
 	})
@@ -166,9 +167,9 @@ func TestProcessPostRelease_BranchError(t *testing.T) {
 func TestProcessPostRelease_TagError(t *testing.T) {
 	mockServer := testutils.NewMockGitHubServer()
 	defer mockServer.Close()
-	mockServer.SetResponse("/repos/testorg/repo1/git/ref/heads/main", testutils.MockResponse{
+	mockServer.SetResponse("/repos/testorg/repo1/commits/main", testutils.MockResponse{
 		StatusCode: http.StatusOK,
-		Body:       map[string]interface{}{"object": map[string]interface{}{"sha": "refsha123", "type": "commit"}},
+		Body:       map[string]interface{}{"sha": "refsha123"},
 	})
 	mockServer.SetResponse("/repos/testorg/repo1/git/tags", testutils.MockResponse{
 		StatusCode: http.StatusUnprocessableEntity,
@@ -207,9 +208,9 @@ func TestProcessPostRelease_MessageDefaultsToTagName(t *testing.T) {
 	captureServer := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		w.Header().Set("Content-Type", "application/json")
 		switch {
-		case r.Method == http.MethodGet && r.URL.Path == "/repos/testorg/repo1/git/ref/heads/main":
+		case r.Method == http.MethodGet && r.URL.Path == "/repos/testorg/repo1/commits/main":
 			w.WriteHeader(http.StatusOK)
-			_, _ = w.Write([]byte(`{"object":{"sha":"refsha123","type":"commit"}}`))
+			_, _ = w.Write([]byte(`{"sha":"refsha123"}`))
 		case r.Method == http.MethodPost && r.URL.Path == "/repos/testorg/repo1/git/tags":
 			capturedTagBody, _ = io.ReadAll(r.Body)
 			w.WriteHeader(http.StatusCreated)
@@ -250,5 +251,53 @@ func TestProcessPostRelease_MessageDefaultsToTagName(t *testing.T) {
 	}
 	if payload.Message != "v9.9.9" {
 		t.Errorf("Message = %q, want %q (defaulted from TagName)", payload.Message, "v9.9.9")
+	}
+}
+
+// TestProcessPostRelease_ResolvesRefOnceAndReportsCreatedBranch covers #81: --ref is
+// resolved to one commit for both the branch and the tag, and when the tag fails after
+// the branch was created the error says the branch exists.
+func TestProcessPostRelease_ResolvesRefOnceAndReportsCreatedBranch(t *testing.T) {
+	mockServer := testutils.NewMockGitHubServer()
+	defer mockServer.Close()
+	mockServer.SetResponse("/repos/testorg/repo1/commits/v1.0.0", testutils.MockResponse{
+		StatusCode: http.StatusOK,
+		Body:       map[string]interface{}{"sha": "refsha123"},
+	})
+	mockServer.SetResponse("/repos/testorg/repo1/git/tags", testutils.MockResponse{
+		StatusCode: http.StatusUnprocessableEntity,
+		Body:       map[string]interface{}{"message": "tag already exists"},
+	})
+
+	ctx := servicetest.NewMockContext(t, mockServer)
+	ctx.Silent = true
+
+	responses := ProcessPostRelease(ctx, PostReleaseRequest{
+		OrgName:    "testorg",
+		RepoNames:  []string{"repo1"},
+		Ref:        "v1.0.0",
+		BranchName: "hotfix-1",
+		TagName:    "v1.0.1",
+	})
+
+	if len(responses) != 1 {
+		t.Fatalf("len(responses) = %d, want 1", len(responses))
+	}
+	if want := `branch "hotfix-1" created, but failed to create tag "v1.0.1"`; !strings.Contains(responses[0].ErrorMessage, want) {
+		t.Errorf("ErrorMessage = %q, want it to contain %q", responses[0].ErrorMessage, want)
+	}
+
+	lookups := 0
+	for _, r := range mockServer.GetRequests() {
+		if r.Method == http.MethodGet && strings.HasSuffix(r.Path, "/commits/v1.0.0") {
+			lookups++
+		}
+		if r.Method == http.MethodPost && (strings.HasSuffix(r.Path, "/git/refs") || strings.HasSuffix(r.Path, "/git/tags")) &&
+			!strings.Contains(r.Body, "refsha123") {
+			t.Errorf("%s %s not created from the resolved commit: %s", r.Method, r.Path, r.Body)
+		}
+	}
+	if lookups != 1 {
+		t.Errorf("ref looked up %d times, want 1", lookups)
 	}
 }

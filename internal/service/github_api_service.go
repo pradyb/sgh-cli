@@ -76,12 +76,6 @@ func parseLinkNext(linkHeader string) string {
 	return ""
 }
 
-type refResponse struct {
-	Object struct {
-		SHA string `json:"sha"`
-	} `json:"object"`
-}
-
 // GetOwnerType returns "Organization" or "User" for the given GitHub login.
 func GetOwnerType(ctx *appcontext.Context, login string) (string, error) {
 	body, err := invokeAPI(ctx, "GET", fmt.Sprintf("%s/users/%s", githubBaseURL, login), nil)
@@ -125,32 +119,32 @@ func UpdateRepoVisibility(ctx *appcontext.Context, orgName, repoName, visibility
 	return err
 }
 
-func CreateNewBranch(ctx *appcontext.Context, orgName, repoName, newBranchName, refBranchName string) (model.RefResponse, error) {
-	commitSHAResponse, err := invokeAPI(ctx, "GET", fmt.Sprintf("%s/repos/%s/%s/git/ref/heads/%s", githubBaseURL, orgName, repoName, refBranchName), nil)
+// ResolveCommitSHA returns the commit SHA that ref (a branch, tag or commit SHA) points at.
+func ResolveCommitSHA(ctx *appcontext.Context, orgName, repoName, ref string) (string, error) {
+	body, err := invokeAPI(ctx, "GET", fmt.Sprintf("%s/repos/%s/%s/commits/%s", githubBaseURL, orgName, repoName, ref), nil)
 	if err != nil {
-		return model.RefResponse{}, err
+		return "", err
 	}
-	var refResponse refResponse
-	if err := json.Unmarshal(commitSHAResponse, &refResponse); err != nil {
-		logger.Flog.Error().Err(err).Msg("Error in unmarshal the response body")
-		return model.RefResponse{}, err
+	var commit struct {
+		SHA string `json:"sha"`
 	}
+	if err := json.Unmarshal(body, &commit); err != nil {
+		logger.Flog.Error().Err(err).Msg("Error in unmarshal the commit response body")
+		return "", err
+	}
+	if commit.SHA == "" {
+		return "", fmt.Errorf("could not resolve ref %q to a commit", ref)
+	}
+	return commit.SHA, nil
+}
 
-	branchRequest := model.BranchRequest{Ref: "refs/heads/" + newBranchName, SHA: refResponse.Object.SHA}
-	jsonBody, err := json.Marshal(branchRequest)
+// CreateNewBranch creates newBranchName from ref (a branch, tag or commit SHA).
+func CreateNewBranch(ctx *appcontext.Context, orgName, repoName, newBranchName, ref string) (model.RefResponse, error) {
+	sha, err := ResolveCommitSHA(ctx, orgName, repoName, ref)
 	if err != nil {
 		return model.RefResponse{}, err
 	}
-	branchResponseByte, err := invokeAPI(ctx, "POST", fmt.Sprintf(UPDATE_REF_URI, githubBaseURL, orgName, repoName), bytes.NewReader(jsonBody))
-	if err != nil {
-		return model.RefResponse{}, err
-	}
-	var branchResponse model.RefResponse
-	if err := json.Unmarshal(branchResponseByte, &branchResponse); err != nil {
-		logger.Flog.Error().Err(err).Msg("Error in unmarshal the new branch response body")
-		return model.RefResponse{}, err
-	}
-	return branchResponse, nil
+	return CreateNewBranchFromCommit(ctx, orgName, repoName, newBranchName, sha)
 }
 
 func CreateNewBranchFromCommit(ctx *appcontext.Context, orgName, repoName, newBranchName, commitSHA string) (model.RefResponse, error) {
@@ -217,18 +211,18 @@ type refTagResponse struct {
 	SHA string `json:"sha"`
 }
 
-func CreateNewTag(ctx *appcontext.Context, orgName, repoName, tagName, refBranchName, message string) (model.RefResponse, error) {
-	refCommitSHAResponse, err := invokeAPI(ctx, "GET", fmt.Sprintf("%s/repos/%s/%s/git/ref/heads/%s", githubBaseURL, orgName, repoName, refBranchName), nil)
+// CreateNewTag creates an annotated tag on the commit ref (a branch, tag or commit SHA) points at.
+func CreateNewTag(ctx *appcontext.Context, orgName, repoName, tagName, ref, message string) (model.RefResponse, error) {
+	sha, err := ResolveCommitSHA(ctx, orgName, repoName, ref)
 	if err != nil {
 		return model.RefResponse{}, err
 	}
-	var refResponse refResponse
-	if err := json.Unmarshal(refCommitSHAResponse, &refResponse); err != nil {
-		logger.Flog.Error().Err(err).Msg("Error in unmarshal the tag response body")
-		return model.RefResponse{}, err
-	}
+	return CreateNewTagFromCommit(ctx, orgName, repoName, tagName, sha, message)
+}
 
-	tagRequest := model.TagRequest{Tag: tagName, Object: refResponse.Object.SHA, Message: message, Type: "commit", Tagger: model.Tagger{Name: ctx.Config.TaggerName(orgName), Email: ctx.Config.TaggerEmail(orgName)}}
+// CreateNewTagFromCommit creates an annotated tag tagName on commitSHA.
+func CreateNewTagFromCommit(ctx *appcontext.Context, orgName, repoName, tagName, commitSHA, message string) (model.RefResponse, error) {
+	tagRequest := model.TagRequest{Tag: tagName, Object: commitSHA, Message: message, Type: "commit", Tagger: model.Tagger{Name: ctx.Config.TaggerName(orgName), Email: ctx.Config.TaggerEmail(orgName)}}
 	jsonBody, err := json.Marshal(tagRequest)
 	if err != nil {
 		return model.RefResponse{}, err
@@ -257,7 +251,7 @@ func CreateNewTag(ctx *appcontext.Context, orgName, repoName, tagName, refBranch
 		logger.Flog.Error().Err(err).Msg("Error in unmarshal the tag response body")
 		return model.RefResponse{}, err
 	}
-	tagResponse.CommitSHA = refResponse.Object.SHA
+	tagResponse.CommitSHA = commitSHA
 
 	return tagResponse, nil
 }

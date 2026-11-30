@@ -4,8 +4,6 @@
 package branch
 
 import (
-	"fmt"
-
 	"github.com/MakeNowJust/heredoc"
 	"github.com/spf13/cobra"
 
@@ -95,21 +93,16 @@ func CreateCommand(ctx *context.Context) *cobra.Command {
 
 	createCmd := &cobra.Command{
 		Use:     "create",
-		Short:   "Create a new branch from a existing branch",
-		Long:    `Create a new branch from a existing branch for given repos or all the selected reps in the given org/owner`,
+		Short:   "Create a new branch from an existing branch, tag or commit",
+		Long:    `Create a new branch from an existing branch, tag or commit SHA for given repos or all the selected reps in the given org/owner`,
 		Aliases: []string{"add"},
 		Example: heredoc.Doc(`
 			$ sgh branch create --org sample-org --new Release-1.1 --ref Release-1.0
-			$ sgh branch create --org sample-org --new Release-1.1 --commit da500aa4f54cbf8f3eb47a1dc2c136715c9197b9 -r sample-repo1
+			$ sgh branch create --org sample-org --new hotfix/1.0.1 --ref v1.0.0
+			$ sgh branch create --org sample-org --new Release-1.1 --ref da500aa4f54cbf8f3eb47a1dc2c136715c9197b9 -r sample-repo1
 			$ sgh branch create --org sample-org --new Release-1.1 --ref Release-1.0 -r sample-repo1 -r sample-repo2
 		`),
 
-		Args: func(cmd *cobra.Command, args []string) error {
-			if commitSHA != "" && len(repoNames) != 1 {
-				return fmt.Errorf("if commitSHA is specified then only one repository name is allowed")
-			}
-			return nil
-		},
 		Run: func(cmd *cobra.Command, args []string) {
 			orgName, _ := cmd.Flags().GetString("org")
 			if orgName == "" {
@@ -117,28 +110,14 @@ func CreateCommand(ctx *context.Context) *cobra.Command {
 				cmd.Help()
 				return
 			}
+			if commitSHA != "" { // deprecated --commit: --ref takes a SHA now
+				refBranchName = commitSHA
+			}
 			if ctx.DryRun {
 				ui.PrintDryRunBanner()
-				details := map[string]string{"New Branch": branchName}
-				if commitSHA != "" {
-					details["From Commit"] = commitSHA
-					details["Repository"] = repoNames[0]
-				} else {
-					details["From Branch"] = refBranchName
-				}
+				details := map[string]string{"New Branch": branchName, "From Ref": refBranchName}
 				repos, _ := processor.ResolveRepositoryNames(ctx, orgName, repoNames, excludeRepoNames)
 				ui.PrintDryRunActions("Create Branch", orgName, repos, details)
-				return
-			}
-			if commitSHA != "" {
-				req := branch.BranchCreateFromCommitRequest{
-					OrgName:       orgName,
-					RepoName:      repoNames[0],
-					NewBranchName: branchName,
-					CommitSHA:     commitSHA,
-				}
-				branchResponses := branch.CreateNewBranchFromCommit(ctx, req)
-				ui.PrintResponses(branchResponses)
 				return
 			}
 			req := branch.BranchCreateRequest{
@@ -154,8 +133,9 @@ func CreateCommand(ctx *context.Context) *cobra.Command {
 	}
 
 	createCmd.Flags().StringVarP(&branchName, "new", "n", "", "The new `branch` which you want to be created")
-	createCmd.Flags().StringVarP(&refBranchName, "ref", "f", "", "The `branch` from which you want to use as reference")
+	createCmd.Flags().StringVarP(&refBranchName, "ref", "f", "", "The `ref` (branch, tag or commit SHA) to create the branch from")
 	createCmd.Flags().StringVarP(&commitSHA, "commit", "c", "", "The `commit sha` from which you want to use as reference")
+	createCmd.Flags().MarkDeprecated("commit", "use --ref, which accepts a branch, tag or commit SHA")
 	createCmd.Flags().StringArrayVarP(&repoNames, "repository", "r", []string{}, "The `repository` names for which you want to create the branch. If not provided, it will create for all the repositories in the organization")
 	createCmd.Flags().StringArrayVarP(&excludeRepoNames, utils.EXCLUDE_REPOSITORY_FLAG, "e", []string{}, "The `repository` names to exclude from branch creation")
 
