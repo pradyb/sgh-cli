@@ -7,6 +7,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+- **`pr list`, `branch list`, `tag list`, `issue list` and `protected-branch list` honour the configured repo selection without `-r`**: with no `-r`, they ran one search over the whole org and returned results from repositories that the org's `repo_patterns` include/exclude rules leave out, and they also ignored `-e/--exclude-repository`. When patterns or `-e/--exclude-repository` are in play, they now list repo by repo over the selected repositories, the same as `repo list` and `workflow list`. With no patterns, or with a single `-r`, they still use the single fast search (#85)
+
 ## [1.7.0] - 2026-11-30
 
 ### Added

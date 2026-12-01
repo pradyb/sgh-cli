@@ -131,7 +131,7 @@ type PRRequest struct {
 func ListPullRequests(ctx *context.Context, prRequest PRRequest) []model.PullRequestResponse {
 	responses := make([]model.PullRequestResponse, 0)
 
-	if len(prRequest.RepoNames) <= 1 {
+	if processor.UseOrgSearch(ctx, prRequest.OrgName, prRequest.RepoNames, prRequest.ExcludeRepoNames) {
 		// Invoke via GraphQL
 		if !prRequest.IsInteractive {
 			logger.Flog.Info().Msgf("Invoking GraphQL to list pull requests for %s", prRequest.OrgName)

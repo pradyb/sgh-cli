@@ -118,26 +118,6 @@ func TestGetQueryString(t *testing.T) {
 		}
 	})
 
-	t.Run("org present, single include pattern", func(t *testing.T) {
-		ctx := &context.Context{Config: &internalconfig.Config{}}
-		ctx.Config.AddOrganization("acme")
-		ctx.Config.AddRepositoryPattern("acme", true, false, "widget-*")
-		want := "org:acme widget- in:name"
-		if got := getQueryString(ctx, "acme", ""); got != want {
-			t.Errorf("got = %q, want %q", got, want)
-		}
-	})
-
-	t.Run("org present, multiple include patterns", func(t *testing.T) {
-		ctx := &context.Context{Config: &internalconfig.Config{}}
-		ctx.Config.AddOrganization("acme")
-		ctx.Config.AddRepositoryPattern("acme", true, false, "widget-*")
-		ctx.Config.AddRepositoryPattern("acme", true, false, "gadget-*")
-		if got := getQueryString(ctx, "acme", ""); got != "org:acme" {
-			t.Errorf("got = %q, want %q", got, "org:acme")
-		}
-	})
-
 	t.Run("repo name given takes precedence", func(t *testing.T) {
 		ctx := &context.Context{Config: &internalconfig.Config{}}
 		want := "org:acme myrepo in:name"

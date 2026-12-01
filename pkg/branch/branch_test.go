@@ -365,3 +365,30 @@ func TestListBranches_REST_MultiRepo_PartialError(t *testing.T) {
 		t.Error("expected an error entry for repo2")
 	}
 }
+
+// #85: with no -r, an include pattern must keep non-matching repos out of the listing.
+func TestListBranches_NoRepos_HonoursIncludePattern(t *testing.T) {
+	mockServer := testutils.NewMockGitHubServer()
+	defer mockServer.Close()
+	mockServer.SetResponse("/graphql", testutils.MockResponse{
+		StatusCode: http.StatusOK,
+		Body:       servicetest.RepoSearchBody("public-repo", "private-repo"),
+	})
+	ctx := servicetest.NewMockContext(t, mockServer)
+	ctx.Silent = true
+	ctx.Config.AddRepositoryPattern("testorg", true, false, "^public-")
+
+	responses := ListBranches(ctx, BranchListRequest{OrgName: "testorg"})
+
+	if len(responses) == 0 {
+		t.Fatal("expected branches from public-repo, got none")
+	}
+	for _, r := range responses {
+		if r.RepositoryName != "public-repo" {
+			t.Errorf("RepositoryName = %q, want only public-repo", r.RepositoryName)
+		}
+	}
+	if servicetest.RequestedRepo(mockServer, "testorg", "private-repo") {
+		t.Error("private-repo was queried despite not matching the include pattern")
+	}
+}

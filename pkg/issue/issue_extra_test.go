@@ -440,3 +440,31 @@ func TestPopulateAssignees(t *testing.T) {
 		})
 	}
 }
+
+// #85: with no -r, an include pattern must keep non-matching repos out of the listing.
+func TestListIssues_NoRepos_HonoursIncludePattern(t *testing.T) {
+	mockServer := testutils.NewMockGitHubServer()
+	defer mockServer.Close()
+	mockServer.SetResponse("/graphql", testutils.MockResponse{
+		StatusCode: http.StatusOK,
+		Body:       servicetest.RepoSearchBody("public-repo", "private-repo"),
+	})
+	for _, repo := range []string{"public-repo", "private-repo"} {
+		mockServer.SetResponse("/repos/testorg/"+repo+"/issues", testutils.MockResponse{
+			StatusCode: http.StatusOK,
+			Body:       []map[string]interface{}{{"number": 1, "title": "Issue in " + repo, "state": "open"}},
+		})
+	}
+	ctx := servicetest.NewMockContext(t, mockServer)
+	ctx.Silent = true
+	ctx.Config.AddRepositoryPattern("testorg", true, false, "^public-")
+
+	responses := ListIssues(ctx, IssueListRequest{OrgName: "testorg"})
+
+	if len(responses) != 1 || responses[0].Title != "Issue in public-repo" {
+		t.Fatalf("responses = %+v, want only the public-repo issue", responses)
+	}
+	if servicetest.RequestedRepo(mockServer, "testorg", "private-repo") {
+		t.Error("private-repo was queried despite not matching the include pattern")
+	}
+}

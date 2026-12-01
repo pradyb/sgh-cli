@@ -215,6 +215,35 @@ func TestResolveRepositoryNames_ExplicitRepos_FuzzyMatch(t *testing.T) {
 	}
 }
 
+func TestUseOrgSearch(t *testing.T) {
+	plain := &context.Context{Config: makeTestConfig("testorg", nil, 1)}
+	included := &context.Context{Config: makeTestConfig("testorg", nil, 1)}
+	included.Config.AddRepositoryPattern("testorg", true, false, "^public-")
+	excluded := &context.Context{Config: makeTestConfig("testorg", nil, 1)}
+	excluded.Config.AddRepositoryPattern("testorg", false, true, "^private-")
+
+	tests := []struct {
+		name         string
+		ctx          *context.Context
+		repos, xRepo []string
+		want         bool
+	}{
+		{"no -r, no patterns", plain, nil, nil, true},
+		{"one -r always searches that repo", included, []string{"public-a"}, nil, true},
+		{"two -r goes per repo", plain, []string{"a", "b"}, nil, false},
+		{"no -r with include pattern goes per repo (#85)", included, nil, nil, false},
+		{"no -r with exclude pattern goes per repo", excluded, nil, nil, false},
+		{"no -r with --exclude-repo goes per repo", plain, nil, []string{"a"}, false},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			if got := UseOrgSearch(tt.ctx, "testorg", tt.repos, tt.xRepo); got != tt.want {
+				t.Errorf("UseOrgSearch() = %v, want %v", got, tt.want)
+			}
+		})
+	}
+}
+
 func TestResolveRepositoryNames_PatternFiltering(t *testing.T) {
 	mockServer := testutils.NewMockGitHubServer()
 	defer mockServer.Close()
