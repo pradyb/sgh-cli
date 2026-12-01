@@ -10,7 +10,7 @@ Bulk GitHub operations across an entire organization. Create a release branch in
 
 > **Disclaimer:** This project is an independent, community-built tool and is not affiliated with, endorsed by, or sponsored by GitHub, Inc. "GitHub" is a trademark of GitHub, Inc.
 
-![sgh listing failed workflow runs and tags across every repository, then previewing a bulk branch creation with --dry-run](docs/demo.gif)
+![sgh listing failed workflow runs and tags across every repository, then previewing a bulk branch creation with --dry-run and browsing branches in the TUI](docs/demo.gif)
 
 ## Why this exists
 
