@@ -49,7 +49,7 @@ type ProtectedBranchDeleteRequest struct {
 func ListProtectedBranches(ctx *context.Context, orgName string, repoNames []string, excludeRepoNames []string, branchName string) []model.ProtectedBranch {
 	responses := make([]model.ProtectedBranch, 0)
 
-	if len(repoNames) <= 1 {
+	if processor.UseOrgSearch(ctx, orgName, repoNames, excludeRepoNames) {
 		// Invoke via GraphQL
 		// logger.Glog.Info().Msgf("Invoking GraphQL to list protected branches for %s", orgName)
 		repoName := ""
@@ -108,17 +108,11 @@ func ListProtectedBranches(ctx *context.Context, orgName string, repoNames []str
 }
 
 func getQueryString(ctx *context.Context, orgName string, repoName string) string {
-	var queryString string
-	queryString = "org:" + orgName
-	if repoName == "" {
-		if ctx.Config.IsOrganizationPresent(orgName) {
-			includes := ctx.Config.IncludePatterns(orgName)
-			if (len(includes)) == 1 {
-				queryString = queryString + " " + strings.ReplaceAll(includes[0], "*", "") + " in:name"
-			}
-		}
-	} else {
-		queryString = queryString + " " + repoName + " in:name"
+	// With include/exclude patterns configured, ListProtectedBranches goes repo by repo
+	// (processor.UseOrgSearch), so an empty repoName only ever means "the whole org".
+	queryString := "org:" + orgName
+	if repoName != "" {
+		queryString += " " + repoName + " in:name"
 	}
 	return queryString
 }

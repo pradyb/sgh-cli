@@ -85,7 +85,7 @@ func UpdateIssue(ctx *context.Context, req IssueUpdateRequest) IssueUpdateRespon
 func ListIssues(ctx *context.Context, req IssueListRequest) []model.IssueResponse {
 	responses := make([]model.IssueResponse, 0)
 
-	if len(req.RepoNames) <= 1 {
+	if processor.UseOrgSearch(ctx, req.OrgName, req.RepoNames, req.ExcludeRepoNames) {
 		// Invoke via GraphQL
 		logger.Flog.Info().Msgf("Invoking GraphQL to list issues for %s", req.OrgName)
 

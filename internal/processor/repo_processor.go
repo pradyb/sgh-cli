@@ -180,6 +180,19 @@ func (o OperationEnum) String() string {
 	}
 }
 
+// UseOrgSearch reports whether a list command may answer with its single GraphQL search
+// (org:<name>, or repo:<org>/<name> for exactly one -r) instead of going repo by repo.
+// An org-wide search cannot apply the configured include/exclude patterns or --exclude-repo,
+// so with no -r it is only used when neither is in play; otherwise the caller must take the
+// per-repo path, which resolves the selected repos like `repo list` and `workflow list` do.
+func UseOrgSearch(ctx *context.Context, orgName string, repos, excludeRepos []string) bool {
+	if len(repos) == 1 {
+		return true
+	}
+	return len(repos) == 0 && len(excludeRepos) == 0 &&
+		len(ctx.Config.IncludePatterns(orgName)) == 0 && len(ctx.Config.ExcludePatterns(orgName)) == 0
+}
+
 // ResolveRepositoryNames resolves the target repositories without executing any operation.
 // Used by dry-run mode to preview which repos would be affected.
 func ResolveRepositoryNames(ctx *context.Context, orgName string, repos, excludeRepos []string) ([]string, error) {

@@ -628,3 +628,31 @@ func TestGetPRDetails_PartialError(t *testing.T) {
 		t.Error("expected the files call to report an error")
 	}
 }
+
+// #85: with no -r, an include pattern must keep non-matching repos out of the listing.
+func TestListPullRequests_NoRepos_HonoursIncludePattern(t *testing.T) {
+	mockServer := testutils.NewMockGitHubServer()
+	defer mockServer.Close()
+	mockServer.SetResponse("/graphql", testutils.MockResponse{
+		StatusCode: http.StatusOK,
+		Body:       servicetest.RepoSearchBody("public-repo", "private-repo"),
+	})
+	for _, repo := range []string{"public-repo", "private-repo"} {
+		mockServer.SetResponse("/repos/testorg/"+repo+"/pulls", testutils.MockResponse{
+			StatusCode: http.StatusOK,
+			Body:       []map[string]interface{}{{"number": 1, "title": "PR in " + repo, "user": map[string]interface{}{"login": "alice"}}},
+		})
+	}
+	ctx := servicetest.NewMockContext(t, mockServer)
+	ctx.Silent = true
+	ctx.Config.AddRepositoryPattern("testorg", true, false, "^public-")
+
+	responses := ListPullRequests(ctx, PRRequest{OrgName: "testorg", All: true})
+
+	if len(responses) != 1 || responses[0].TitleName != "PR in public-repo" {
+		t.Fatalf("responses = %+v, want only the public-repo PR", responses)
+	}
+	if servicetest.RequestedRepo(mockServer, "testorg", "private-repo") {
+		t.Error("private-repo was queried despite not matching the include pattern")
+	}
+}

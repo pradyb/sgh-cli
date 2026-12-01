@@ -89,7 +89,7 @@ func ListTags(ctx *context.Context, req TagListRequest) []model.TagResponse {
 		}
 	}
 
-	if len(req.RepoNames) <= 1 {
+	if processor.UseOrgSearch(ctx, req.OrgName, req.RepoNames, req.ExcludeRepoNames) {
 		// Invoke via GraphQL
 		logger.Flog.Info().Msgf("Invoking GraphQL to list tags for %s", req.OrgName)
 

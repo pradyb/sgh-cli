@@ -114,7 +114,7 @@ func ListBranches(ctx *context.Context, req BranchListRequest) []model.BranchRes
 		}
 	}
 
-	if len(req.RepoNames) <= 1 {
+	if processor.UseOrgSearch(ctx, req.OrgName, req.RepoNames, req.ExcludeRepoNames) {
 		// Invoke via GraphQL
 		logger.Flog.Info().Msgf("Invoking GraphQL to list branches for %s", req.OrgName)
 
