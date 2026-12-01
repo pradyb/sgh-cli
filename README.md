@@ -23,6 +23,12 @@ sgh workflow list --org my-org --failed --branch main
 sgh protected-branch list --org my-org --branch main
 ```
 
+### How it differs from `gh` and `git-xargs`
+
+- **`gh`** works on one repository at a time. `sgh` takes an organization and runs the same kind of operation across all of its repositories.
+- **[`git-xargs`](https://github.com/gruntwork-io/git-xargs)** is the closest tool, and the two are complementary. It clones each repository, runs a script or command you supply, commits the changes and opens pull requests, so it is for changing file contents across many repositories.
+- **`sgh`** works on the GitHub side through the API: branches, tags, pull requests, workflow runs and branch protection, plus read-only views such as "which repositories have a failed run on `main`". It has no command that edits file contents or runs scripts in your repositories. `sgh clone` only clones the selected repositories.
+
 ## Features
 
 - **Branches and tags** — create, rename, delete, and filter across every repository
